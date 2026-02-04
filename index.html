@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Budget Tracker</title>
+
+<style>
+body{
+  margin:0;
+  font-family:Segoe UI, sans-serif;
+  background:#F0F4F8;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  height:100vh;
+}
+
+.app{
+  background:white;
+  width:350px;
+  padding:18px;
+  border-radius:12px;
+  box-shadow:0 10px 20px rgba(0,0,0,0.15);
+}
+
+h2{
+  text-align:center;
+  color:#444;
+}
+
+input,select,button{
+  width:100%;
+  padding:8px;
+  margin:5px 0;
+  border-radius:6px;
+  border:1px solid #ccc;
+}
+
+button{
+  background:#6C63FF;
+  color:white;
+  border:none;
+  cursor:pointer;
+}
+
+.stats{
+  display:flex;
+  justify-content:space-between;
+  margin:8px 0;
+}
+
+.stats span{ font-size:14px; }
+
+.filter{
+  display:flex;
+  justify-content:space-between;
+  margin:6px 0;
+}
+
+.filter button{
+  width:32%;
+  background:#eee;
+  color:#333;
+}
+
+ul{
+  list-style:none;
+  padding:0;
+  margin:0;
+}
+
+li{
+  display:flex;
+  justify-content:space-between;
+  padding:6px;
+  margin:4px 0;
+  border-radius:5px;
+  color:white;
+}
+
+.income{ background:#2ECC71; }
+.expense{ background:#E74C3C; }
+
+canvas{
+  margin-top:10px;
+  display:block;
+  margin-left:auto;
+  margin-right:auto;
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+  <h2>Budget Tracker 💰</h2>
+
+  <input id="desc" placeholder="Description">
+  <input id="amt" type="number" placeholder="Amount">
+
+  <select id="type">
+    <option value="income">Income</option>
+    <option value="expense">Expense</option>
+  </select>
+
+  <button onclick="add()">Add</button>
+
+  <div class="stats">
+    <span>Income ₹<b id="inc">0</b></span>
+    <span>Expense ₹<b id="exp">0</b></span>
+    <span>Balance ₹<b id="bal">0</b></span>
+  </div>
+
+  <div class="filter">
+    <button onclick="setFilter('all')">All</button>
+    <button onclick="setFilter('income')">Income</button>
+    <button onclick="setFilter('expense')">Expense</button>
+  </div>
+
+  <ul id="list"></ul>
+
+  <canvas id="chart" width="250" height="180"></canvas>
+</div>
+
+<script>
+let data = JSON.parse(localStorage.getItem("budget")) || [];
+let filter = "all";
+
+function add(){
+  if(desc.value=="" || amt.value<=0) return;
+  data.push({d:desc.value, a:+amt.value, t:type.value});
+  desc.value=""; amt.value="";
+  save();
+}
+
+function del(i){
+  data.splice(i,1);
+  save();
+}
+
+function save(){
+  localStorage.setItem("budget",JSON.stringify(data));
+  show();
+}
+
+function setFilter(f){
+  filter=f;
+  show();
+}
+
+function show(){
+  list.innerHTML="";
+  let I=0,E=0;
+
+  data.forEach((x,i)=>{
+    if(filter!="all" && x.t!=filter) return;
+
+    let li=document.createElement("li");
+    li.className=x.t;
+    li.innerHTML=`${x.d} ₹${x.a} 
+    <span onclick="del(${i})">❌</span>`;
+    list.appendChild(li);
+
+    x.t=="income"?I+=x.a:E+=x.a;
+  });
+
+  inc.innerText=I;
+  exp.innerText=E;
+  bal.innerText=I-E;
+
+  draw(I,E);
+}
+
+function draw(I,E){
+  let ctx=chart.getContext("2d");
+  ctx.clearRect(0,0,250,180);
+  let total=I+E || 1;
+  let angle=I/total*2*Math.PI;
+
+  ctx.beginPath();
+  ctx.moveTo(125,90);
+  ctx.fillStyle="#2ECC71";
+  ctx.arc(125,90,70,0,angle);
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(125,90);
+  ctx.fillStyle="#E74C3C";
+  ctx.arc(125,90,70,angle,2*Math.PI);
+  ctx.fill();
+}
+
+show();
+</script>
+
+</body>
+</html>
